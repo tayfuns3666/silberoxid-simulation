@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Vom Eisenerz zum Stahl</title>
+<meta name="claude:search" content="Interaktive Chemie-Simulation für Klasse 8: Ein Querschnitt durch einen Hochofen zeigt in fünf Stationen das Befüllen, den Heißwind, die Reduktion von Eisenoxid mit einer Teilchen-Lupe, den Abstich von Roheisen und Schlacke sowie den Konverter mit Hammertest. Gezeichnete Anlage mit animierten Stoffen und Gasen, Erklärtexten und Legende.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@500;600&display=swap">
+<style>
+/* Ein Blick in den Hochofen: links die Anlage, rechts die Erklärung zur aktuellen Station */
+:root{
+  --page:#e4e9ec;
+  --panel:#ffffff;
+  --ink:#16252d;
+  --muted:#56656d;
+  --line:#d3dbdf;
+  --accent:#1c5a80;
+  --accent-soft:#e3eef5;
+  --ember:#c4521f;
+  --ember-soft:#fbeee6;
+  --ok:#1f6b42;
+  --ok-soft:#e6f3eb;
+  --f-display:"Lexend","Segoe UI",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{background:var(--page);color:var(--ink)}
+body{font-family:var(--f-body);font-size:16px;line-height:1.5}
+.wrap{max-width:1320px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{background:var(--panel);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding-block:14px}
+.brand{min-width:0}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0}
+h1{font-family:var(--f-display);font-weight:600;font-size:clamp(22px,2.6vw,28px);margin:0;line-height:1.2;text-wrap:balance}
+.stations{display:flex;flex-wrap:wrap;gap:6px}
+.st-btn{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);color:var(--muted);font-size:14.5px;cursor:pointer}
+.st-btn:hover{border-color:var(--accent);color:var(--ink)}
+.st-btn .n{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--page);font-family:var(--f-display);font-size:13px;font-weight:600}
+.st-btn.done .n{background:#cfe3d6;color:#1f5a35}
+.st-btn.active{border-color:var(--accent);color:var(--ink);font-weight:700}
+.st-btn.active .n{background:var(--accent);color:#fff}
+.layout{padding-block:20px 32px}
+.stagecard{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0}
+.stagebar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.stagebar h2{font-family:var(--f-display);font-weight:500;font-size:18px;margin:0}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.stagebody{display:grid;grid-template-columns:minmax(0,1fr) 330px}
+.stagemain{min-width:0}
+.scene{position:relative;background:#eef1f3}
+.scene canvas{display:block;width:100%;height:auto}
+.console{padding:14px 16px 16px;display:grid;gap:12px;border-top:1px solid var(--line)}
+.hint{margin:0;padding:10px 14px;border-radius:10px;background:var(--accent-soft);font-size:16px;min-height:46px}
+.hint b{font-family:var(--f-display);font-weight:500;color:var(--accent);margin-right:6px}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+button{font:inherit;cursor:pointer}
+.act{border:0;background:var(--accent);color:#fff;padding:11px 16px;border-radius:10px;font-weight:700;font-size:15.5px;transition:background .15s}
+.act:hover:not(:disabled){background:#14476a}
+.act.warm{background:var(--ember)}
+.act.warm:hover:not(:disabled){background:#a3431a}
+.act.nav{background:var(--panel);color:var(--accent);border:1.5px solid var(--accent)}
+.act.nav:hover:not(:disabled){background:var(--accent-soft)}
+.act:disabled{background:#c3ccd1;color:#5f6c73;cursor:not-allowed;border-color:transparent}
+.ghost{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px;border-radius:9px;font-size:14.5px}
+.ghost:hover{background:var(--page)}
+.ghost[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+.ghost[hidden]{display:none}
+button:focus-visible{outline:3px solid #f2a33a;outline-offset:2px}
+.readouts{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;gap:6px;align-items:baseline;padding:5px 11px;border-radius:8px;background:var(--page);font-size:14px;color:var(--muted)}
+.chip b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:700}
+.info{border-left:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.info h2{font-family:var(--f-display);font-weight:600;font-size:18px;margin:0}
+.info-text{display:grid;gap:8px;font-size:15.5px;line-height:1.45}
+.info-text p{margin:0}
+.fact{padding:9px 12px;border-radius:10px;background:var(--ember-soft);font-size:14.5px;line-height:1.4}
+.fact b{font-family:var(--f-display);font-weight:500;color:var(--ember)}
+.legend h3{font-family:var(--f-display);font-weight:600;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.legend ul{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:14.5px}
+.legend li{display:flex;align-items:center;gap:9px}
+.sw{flex:none;width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.25)}
+.sw.dot{border-radius:50%;width:12px;height:12px;margin:2px}
+@media (max-width:980px){
+  .stagebody{grid-template-columns:minmax(0,1fr)}
+  .info{border-left:0;border-top:1px solid var(--line)}
+}
+</style>
+</head>
+<body>
+
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <p class="kicker">Chemie · Klasse 8 · Simulation</p>
+      <h1>Vom Eisenerz zum Stahl</h1>
+    </div>
+    <nav class="stations" aria-label="Stationen" id="stations"></nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="stagecard">
+    <div class="stagebar">
+      <h2 id="stTitle">1 · Der Hochofen wird befüllt</h2>
+      <div class="tools">
+        <button class="ghost" id="tTemp" aria-pressed="false">Temperaturen</button>
+        <button class="ghost" id="tZones" aria-pressed="false">Zonen</button>
+        <button class="ghost" id="tLabels" aria-pressed="false">Beschriftung</button>
+        <button class="ghost" id="tFast" aria-pressed="false">Zeitraffer</button>
+        <button class="ghost" id="tPause" aria-pressed="false">Pause</button>
+      </div>
+    </div>
+    <div class="stagebody">
+      <div class="stagemain">
+        <div class="scene"><canvas id="cv" role="img" aria-label="Querschnitt durch einen Hochofen"></canvas></div>
+        <div class="console">
+          <p class="hint" id="hint"></p>
+          <div class="actions" id="actions"></div>
+          <div class="readouts" id="readouts"></div>
+        </div>
+      </div>
+      <aside class="info">
+        <h2>Was passiert hier?</h2>
+        <div class="info-text" id="info"></div>
+        <div class="legend" id="legend"></div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+'use strict';
+// ------------------------------------------------------------
+// Grundgeometrie (logische Koordinaten 1000 × 640)
+// ------------------------------------------------------------
+const W = 1000, H = 640, CX = 400;
+const Y_TOP = 92, Y_BOT = 592;
+const WALL = 18;
+function hw(y) {                       // halbe Innenbreite des Ofens
+  if (y < Y_TOP) return 62;
+  if (y < 380) return 62 + (y - Y_TOP) / (380 - Y_TOP) * 70;
+  if (y < 410) return 132;
+  if (y < 490) return 132 - (y - 410) / 80 * 30;
+  return 102;
+}
+const Z = { pre: 200, red: 380, melt: 458, burn: 505 };   // Zonengrenzen (y)
+const TUY = 484;                                          // Höhe der Blasformen
+const IRON_MAX = 54, SLAG_MAX = 22;
+
+const COL = {
+  erz: '#8b3a1f', eisen: '#7d858b', koks: '#272727', kalk: '#e9e4d6',
+  air: '#7fb8e0', co: '#f0a23a', co2: '#8d989e',
+  iron: '#ff8a1e', slag: '#b9a06e',
+  brick: '#b4552f', brickDark: '#7e3a20', steelShell: '#59646b',
+  atomFe: '#8e979c', atomO: '#d8402f', atomC: '#2a2a2a'
+};
+
+// ------------------------------------------------------------
+// Canvas
+// ------------------------------------------------------------
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let scale = 1;
+function resize() {
+  const w = cv.parentElement.clientWidth;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(w * H / W * dpr);
+  cv.style.height = (w * H / W) + 'px';
+  scale = cv.width / W;
+}
+window.addEventListener('resize', resize);
+
+// ------------------------------------------------------------
+// Zustand
+// ------------------------------------------------------------
+const S = {
+  station: 1, visited: new Set([1]),
+  paused: false, fast: false,
+  showTemp: false, showZones: false, showLabels: false,
+  filled: false, filling: false, fillT: 0,
+  blast: false, heat: 0,
+  pieces: [], rowIndex: 0,
+  gas: [], drops: [], flashes: [],
+  iron: 0, slag: 0,
+  tap: false, torpedo: 0, kuebel: 0,
+  lensT: 0,
+  conv: null, hammer: null,
+  t: 0
+};
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+function shape(n = 7) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2;
+    pts.push([Math.cos(a) * rnd(0.72, 1), Math.sin(a) * rnd(0.72, 1)]);
+  }
+  return pts;
+}
+function rowType(idx) {                 // Schichten: 3 Reihen Koks, 4 Reihen Möller
+  return (idx % 7) < 3 ? 'koks' : 'moeller';
+}
+function makeRow(y, idx, forceKoks) {
+  const t = forceKoks ? 'koks' : rowType(idx);
+  const n = Math.max(6, Math.floor(2 * (hw(y) - 8) / 15));
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const u = n === 1 ? 0 : -1 + 2 * (i + rnd(0.15, 0.85)) / n;
+    let type = 'koks';
+    if (t === 'moeller') type = Math.random() < 0.8 ? 'erz' : 'kalk';
+    out.push({ u: Math.max(-0.97, Math.min(0.97, u)), y: y + rnd(-3, 3), type,
+      r: type === 'koks' ? rnd(6, 7.6) : rnd(5.2, 6.8), red: 1, melt: 0, burn: 0,
+      shp: shape(), rot: rnd(0, 6.28), drops: 0 });
+  }
+  return out;
+}
+function px(p) { return CX + p.u * (hw(p.y) - 8); }
+
+function buildColumn() {
+  const pieces = [];
+  let idx = 0;
+  for (let y = 100; y <= 498; y += 13) {
+    const row = makeRow(y, idx, y > 440);
+    row.forEach(p => { p.ty = p.y; });
+    pieces.push(...row);
+    idx++;
+  }
+  S.rowIndex = -1;
+  return pieces;
+}
+function startFill() {
+  S.pieces = buildColumn();
+  S.pieces.forEach(p => {
+    p.delay = (500 - p.ty) / 400 * 4.2 + rnd(0, 0.35);
+    p.fx = CX + rnd(-26, 26); p.fy = 34; p.vy = 0; p.landed = false;
+    p.y = p.fy;
+  });
+  S.filling = true; S.fillT = 0; S.filled = false;
+}
+function instantFill() {
+  S.pieces = buildColumn();
+  S.pieces.forEach(p => { p.y = p.ty; p.landed = true; });
+  S.filling = false; S.filled = true;
+}
+function topRowY() {
+  let m = 9999;
+  for (const p of S.pieces) if (p.landed !== false && p.y < m) m = p.y;
+  return m;
+}
+
+// ------------------------------------------------------------
+// Simulation
+// ------------------------------------------------------------
+const V_DESC = 13;   // Absinkgeschwindigkeit der Beschickung (px/s)
+
+function stepFurnace(dt) {
+  // Befüllen
+  if (S.filling) {
+    S.fillT += dt;
+    let all = true;
+    for (const p of S.pieces) {
+      if (p.landed) continue;
+      all = false;
+      if (S.fillT < p.delay) continue;
+      p.vy += 900 * dt; p.y += p.vy * dt;
+      if (p.y >= p.ty) { p.y = p.ty; p.landed = true; }
+    }
+    if (all) { S.filling = false; S.filled = true; markDone(1); render(); }
+    return;
+  }
+  if (!S.filled) return;
+
+  S.heat = S.blast ? Math.min(1, S.heat + dt / 3) : Math.max(0, S.heat - dt / 6);
+  if (!S.blast && S.heat <= 0) return;
+  const h = S.heat;
+
+  // Beschickung sinkt ab, oben kommt Nachschub
+  for (const p of S.pieces) p.y += V_DESC * h * dt;
+  if (topRowY() > 100 + 13) {
+    const y = topRowY() - 13;
+    S.rowIndex = (S.rowIndex + 6) % 7;     // rückwärts durch das Schichtmuster
+    const row = makeRow(y, S.rowIndex, false);
+    row.forEach(p => p.landed = true);
+    S.pieces.push(...row);
+  }
+
+  // Umwandlungen der festen Stoffe
+  for (const p of S.pieces) {
+    if (p.type === 'erz') {
+      if (p.y > Z.red && p.red > 0) p.red = Math.max(0, p.red - dt * 0.9);
+      if (p.y > Z.red + 18) {
+        p.melt += dt * 0.55 * h;
+        if (p.melt > 0.35 && p.drops === 0) { addDrop(px(p), p.y, 'iron'); p.drops = 1; }
+        if (p.melt > 0.75 && p.drops === 1) { addDrop(px(p), p.y, 'iron'); if (Math.random() < 0.45) addDrop(px(p), p.y, 'slag'); p.drops = 2; }
+      }
+    } else if (p.type === 'kalk') {
+      if (p.y > Z.red + 24) {
+        p.melt += dt * 0.55 * h;
+        if (p.melt > 0.5 && p.drops === 0) { addDrop(px(p), p.y, 'slag'); p.drops = 1; }
+      }
+    } else if (p.type === 'koks') {
+      if (p.y > Z.melt + 4) {
+        p.burn += dt * 0.45 * h;
+      }
+    }
+  }
+  S.pieces = S.pieces.filter(p => !(p.melt >= 1 || p.burn >= 1 || p.y > Z.burn + 6));
+
+  // Heißwind
+  const rate = 26 * h;
+  if (S.blast && Math.random() < rate * dt) spawnAir(-1);
+  if (S.blast && Math.random() < rate * dt) spawnAir(1);
+
+  // Gase
+  for (const g of S.gas) {
+    g.age += dt;
+    if (g.type === 'air') {
+      g.x += g.vx * dt; g.y += (TUY - 4 - g.y) * dt * 2;
+      if (Math.abs(g.x - CX) < g.stop) {
+        g.type = 'co'; g.vx = rnd(-12, 12); g.vy = rnd(-78, -60); g.y -= 4;
+        S.flashes.push({ x: g.x, y: g.y, t: 0, c: '#ffd36b', r: 10 });
+      }
+    } else if (g.exit) {
+      if (g.x < 548) { g.x += 120 * dt; g.y += (82 - g.y) * dt * 6; }
+      else { g.x += (556 - g.x) * dt * 8; g.y -= 90 * dt; }
+      if (g.y < 6) g.dead = true;
+    } else {
+      g.vx += rnd(-80, 80) * dt;
+      g.vx *= 0.97;
+      g.x += g.vx * dt; g.y += g.vy * dt;
+      const lim = hw(g.y) - 6;
+      if (g.x < CX - lim) { g.x = CX - lim; g.vx = Math.abs(g.vx); }
+      if (g.x > CX + lim) { g.x = CX + lim; g.vx = -Math.abs(g.vx); }
+      if (g.type === 'co' && g.y > Z.pre && g.y < Z.red + 10 && Math.random() < 0.7 * dt) react(g);
+      if (g.y < Y_TOP + 4) { g.exit = true; }
+    }
+  }
+  S.gas = S.gas.filter(g => !g.dead);
+
+  // Tropfen
+  const ironTop = Y_BOT - 4 - S.iron * IRON_MAX;
+  const slagTop = ironTop - S.slag * SLAG_MAX;
+  for (const d of S.drops) {
+    d.vy += 520 * dt; d.y += d.vy * dt;
+    const lim = hw(d.y) - 6;
+    d.x = Math.max(CX - lim, Math.min(CX + lim, d.x));
+    if (d.y >= slagTop) {
+      d.dead = true;
+      if (d.type === 'iron') S.iron = Math.min(1, S.iron + 0.0021);
+      else S.slag = Math.min(1, S.slag + 0.006);
+    }
+  }
+  S.drops = S.drops.filter(d => !d.dead);
+
+  // Abstich
+  if (S.tap) {
+    const di = Math.min(S.iron - 0.08, 0.16 * dt);
+    const ds = Math.min(S.slag - 0.1, 0.2 * dt);
+    if (di > 0) { S.iron -= di; S.torpedo = Math.min(1, S.torpedo + di * 0.9); }
+    if (ds > 0) { S.slag -= ds; S.kuebel = Math.min(1, S.kuebel + ds * 0.9); }
+    if (di <= 0 && ds <= 0) { S.tap = false; render(); }
+  }
+
+  for (const f of S.flashes) f.t += dt;
+  S.flashes = S.flashes.filter(f => f.t < 0.45);
+}
+function spawnAir(side) {
+  const x0 = CX + side * (hw(TUY) + 4);
+  S.gas.push({ type: 'air', x: x0, y: TUY + rnd(-3, 3), vx: -side * rnd(110, 150), vy: 0, age: 0, stop: rnd(10, 60) });
+}
+function addDrop(x, y, type) { S.drops.push({ x, y, vy: rnd(10, 40), type }); }
+function react(g) {
+  let best = null, bd = 46 * 46;
+  for (const p of S.pieces) {
+    if (p.type !== 'erz' || p.red <= 0.05) continue;
+    const dx = px(p) - g.x, dy = p.y - g.y, d = dx * dx + dy * dy;
+    if (d < bd) { bd = d; best = p; }
+  }
+  if (!best) return;
+  best.red = Math.max(0, best.red - 0.34);
+  g.type = 'co2';
+  S.flashes.push({ x: px(best), y: best.y, t: 0, c: '#ffffff', r: 9 });
+}
+
+// ------------------------------------------------------------
+// Konverter
+// ------------------------------------------------------------
+const KV = { cx: 360, mouthY: 196, surf: 384, bot: 520 };
+function kvHalf(y) {                         // halbe Innenbreite des Konverters
+  if (y < 250) return 62 + (y - KV.mouthY) / 54 * 34;
+  if (y < 300) return 96 + (y - 250) / 50 * 40;
+  if (y < 470) return 136;
+  return 136 - (y - 470) / 50 * 52;
+}
+function newConv() {
+  const dots = [];
+  for (let i = 0; i < 48; i++) {
+    const y = rnd(KV.surf + 10, KV.bot - 14);
+    const lim = kvHalf(y) - 12;
+    dots.push({ x: KV.cx + rnd(-lim, lim), y, vx: rnd(-14, 14), vy: rnd(-10, 10) });
+  }
+  return { dots, ox: [], gas: [], blowing: false, done: false, flame: 0 };
+}
+function cPercent() { return S.conv ? S.conv.dots.length / 12 : 4; }
+function stepConv(dt) {
+  const c = S.conv;
+  for (const d of c.dots) {
+    d.vx += rnd(-30, 30) * dt; d.vy += rnd(-30, 30) * dt;
+    d.vx *= 0.98; d.vy *= 0.98;
+    d.x += d.vx * dt; d.y += d.vy * dt;
+    if (d.y < KV.surf + 8) { d.y = KV.surf + 8; d.vy = Math.abs(d.vy); }
+    if (d.y > KV.bot - 10) { d.y = KV.bot - 10; d.vy = -Math.abs(d.vy); }
+    const lim = kvHalf(d.y) - 10;
+    if (d.x < KV.cx - lim) { d.x = KV.cx - lim; d.vx = Math.abs(d.vx); }
+    if (d.x > KV.cx + lim) { d.x = KV.cx + lim; d.vx = -Math.abs(d.vx); }
+  }
+  if (c.blowing && Math.random() < 9 * dt) c.ox.push({ x: KV.cx + rnd(-5, 5), y: 330, vx: rnd(-50, 50), vy: rnd(150, 200) });
+  for (const o of c.ox) {
+    o.x += o.vx * dt; o.y += o.vy * dt;
+    if (o.y > KV.surf + 6) {
+      o.vy *= 0.94; o.vx *= 0.96;
+      let best = -1, bd = 90 * 90;
+      c.dots.forEach((d, i) => { const dd = (d.x - o.x) ** 2 + (d.y - o.y) ** 2; if (dd < bd) { bd = dd; best = i; } });
+      if (best >= 0 && c.dots.length > 2) {
+        const d = c.dots.splice(best, 1)[0];
+        c.gas.push({ x: d.x, y: d.y, vy: rnd(-90, -70), vx: rnd(-10, 10) });
+        S.flashes.push({ x: d.x, y: d.y, t: 0, c: '#fff3c4', r: 10 });
+        o.dead = true;
+      } else if (o.y > KV.bot - 20 || o.vy < 25 || c.dots.length <= 2) o.dead = true;
+    }
+  }
+  c.ox = c.ox.filter(o => !o.dead);
+  for (const g of c.gas) {
+    g.x += g.vx * dt; g.y += g.vy * dt;
+    const lim = kvHalf(Math.max(g.y, KV.mouthY)) - 8;
+    g.x = Math.max(KV.cx - lim, Math.min(KV.cx + lim, g.x));
+    if (g.y < KV.mouthY - 40) g.dead = true;
+  }
+  c.gas = c.gas.filter(g => !g.dead);
+  c.flame = c.blowing ? Math.min(1, c.flame + dt * 2) : Math.max(0, c.flame - dt);
+  if (c.blowing && c.dots.length <= 2) { c.blowing = false; c.done = true; markDone(5); render(); }
+  for (const f of S.flashes) f.t += dt;
+  S.flashes = S.flashes.filter(f => f.t < 0.45);
+  if (S.hammer) S.hammer.t += dt;
+}
+
+// ------------------------------------------------------------
+// Zeichnen: Hochofen
+// ------------------------------------------------------------
+function furnacePath(off) {           // Innen- (off=0) oder Außenkontur (off>0)
+  const ys = [Y_TOP, 380, 410, 490, Y_BOT];
+  ctx.beginPath();
+  ctx.moveTo(CX - hw(Y_TOP) - off, 70);
+  ys.forEach(y => ctx.lineTo(CX - hw(y) - off, y));
+  ctx.lineTo(CX - hw(Y_BOT) - off, Y_BOT + off);
+  ctx.lineTo(CX + hw(Y_BOT) + off, Y_BOT + off);
+  [...ys].reverse().forEach(y => ctx.lineTo(CX + hw(y) + off, y));
+  ctx.lineTo(CX + hw(Y_TOP) + off, 70);
+}
+function drawFurnace() {
+  // Boden
+  ctx.fillStyle = '#d5dbde'; ctx.fillRect(0, 600, W, 40);
+  ctx.fillStyle = '#b9c2c6'; ctx.fillRect(0, 600, W, 3);
+
+  // Gichtgasleitung
+  ctx.fillStyle = '#8b969c';
+  ctx.fillRect(CX + hw(Y_TOP) + WALL - 2, 72, 548 - (CX + hw(Y_TOP) + WALL) + 18, 22);
+  ctx.fillRect(546, 0, 22, 94);
+  ctx.fillStyle = '#e6ecef';
+  ctx.fillRect(CX + hw(Y_TOP), 76, 548 - CX - hw(Y_TOP) + 14, 14);
+  ctx.fillRect(550, 0, 14, 90);
+
+  // Mantel und Ausmauerung
+  ctx.save();
+  furnacePath(WALL + 4); ctx.fillStyle = COL.steelShell; ctx.fill();
+  furnacePath(WALL); ctx.fillStyle = COL.brick; ctx.fill();
+  // Ziegelfugen
+  ctx.save(); furnacePath(WALL); ctx.clip();
+  ctx.strokeStyle = 'rgba(80,30,15,.35)'; ctx.lineWidth = 1;
+  for (let y = 60; y < 620; y += 12) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  ctx.restore();
+  furnacePath(0); ctx.fillStyle = '#3c2a22'; ctx.fill();
+  ctx.restore();
+
+  // Temperatur-Schimmer im Inneren
+  ctx.save(); furnacePath(0); ctx.clip();
+  const g = ctx.createLinearGradient(0, Y_TOP, 0, Y_BOT);
+  const a = 0.15 + 0.85 * S.heat;
+  g.addColorStop(0, 'rgb(70,50,45)');
+  g.addColorStop(0.22, `rgb(${90 + 60 * a},${50 + 10 * a},40)`);
+  g.addColorStop(0.6, `rgb(${110 + 110 * a},${50 + 40 * a},30)`);
+  g.addColorStop(0.784, `rgb(${120 + 135 * a},${60 + 120 * a},${30 + 40 * a})`);
+  g.addColorStop(0.84, `rgb(${80 + 30 * a},${45 + 10 * a},34)`);
+  g.addColorStop(1, `rgb(${62 + 12 * a},${42 + 6 * a},34)`);
+  ctx.fillStyle = g; ctx.fillRect(0, Y_TOP - 30, W, Y_BOT);
+
+  // Schmelze unten
+  const ironTop = Y_BOT - 4 - S.iron * IRON_MAX;
+  const slagTop = ironTop - S.slag * SLAG_MAX;
+  if (S.slag > 0.01) {
+    ctx.fillStyle = COL.slag; ctx.fillRect(CX - 140, slagTop, 280, ironTop - slagTop);
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(CX - 140, slagTop, 280, 2);
+  }
+  if (S.iron > 0.01) {
+    const gi = ctx.createLinearGradient(0, ironTop, 0, Y_BOT);
+    gi.addColorStop(0, '#ffd27a'); gi.addColorStop(0.4, COL.iron); gi.addColorStop(1, '#d3561a');
+    ctx.fillStyle = gi; ctx.fillRect(CX - 140, ironTop, 280, Y_BOT - ironTop + 4);
+  }
+
+  // feste Stoffe
+  for (const p of S.pieces) {
+    if (S.filling && p.landed === false && S.fillT < p.delay) continue;
+    const x = (S.filling && !p.landed) ? p.fx + (px(p) - p.fx) * Math.min(1, (p.y - p.fy) / Math.max(1, p.ty - p.fy)) : px(p);
+    let col, r = p.r;
+    if (p.type === 'erz') {
+      col = mix(COL.eisen, COL.erz, p.red);
+      if (p.melt > 0) { col = mix(col, '#ffa24a', Math.min(1, p.melt * 1.4)); r *= 1 - 0.7 * p.melt; }
+    } else if (p.type === 'kalk') {
+      col = COL.kalk; if (p.melt > 0) { col = mix(COL.kalk, COL.slag, p.melt); r *= 1 - 0.7 * p.melt; }
+    } else {
+      col = COL.koks; if (p.burn > 0) { col = mix(COL.koks, '#ff9b3d', Math.min(1, p.burn * 1.6)); r *= 1 - 0.75 * p.burn; }
+    }
+    drawPiece(x, p.y, r, p.shp, p.rot, col, p.type === 'koks');
+  }
+
+  // Tropfen
+  for (const d of S.drops) {
+    ctx.fillStyle = d.type === 'iron' ? '#ffb347' : COL.slag;
+    ctx.beginPath(); ctx.ellipse(d.x, d.y, 2.4, 3.6, 0, 0, 6.29); ctx.fill();
+  }
+
+  // Gase
+  for (const gq of S.gas) {
+    if (gq.exit && gq.x > CX + hw(Y_TOP)) continue;
+    drawGas(gq);
+  }
+  ctx.restore();
+
+  // Gase in der Gichtgasleitung
+  ctx.save(); ctx.beginPath();
+  ctx.rect(CX + hw(Y_TOP), 76, 548 - CX - hw(Y_TOP) + 14, 14); ctx.rect(550, 0, 14, 90); ctx.clip();
+  for (const gq of S.gas) if (gq.exit) drawGas(gq);
+  ctx.restore();
+
+  // Blitze (Reaktionen)
+  for (const f of S.flashes) {
+    ctx.strokeStyle = f.c; ctx.globalAlpha = 1 - f.t / 0.45; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.5 + f.t * 2), 0, 6.29); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  // Gicht (Glocke und Trichter)
+  ctx.fillStyle = '#6c777d';
+  ctx.beginPath(); ctx.moveTo(CX - 70, 40); ctx.lineTo(CX - 22, 70); ctx.lineTo(CX + 22, 70); ctx.lineTo(CX + 70, 40); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#4a545a'; ctx.fillRect(CX - 74, 36, 148, 6);
+  // Beschickungspfeil
+  ctx.fillStyle = '#16252d'; ctx.font = '600 15px Lexend, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Eisenerz · Koks · Kalk', CX, 20);
+  arrow(CX, 25, CX, 38, '#16252d');
+
+  // Heißwind-Leitungen und Blasformen
+  for (const side of [-1, 1]) {
+    const xw = CX + side * (hw(TUY) + WALL + 4);
+    ctx.fillStyle = '#8b969c';
+    const x0 = side < 0 ? 232 : xw;
+    ctx.fillRect(x0, TUY - 9, side < 0 ? xw - 232 : 568 - xw, 18);
+    ctx.fillStyle = S.blast ? '#ffd9a8' : '#e6ecef';
+    ctx.fillRect(x0, TUY - 5, side < 0 ? xw - 232 + WALL : 568 - xw, 10);
+    if (side > 0) ctx.fillRect(xw - WALL, TUY - 5, WALL + 2, 10);
+  }
+  ctx.fillStyle = '#16252d'; ctx.font = '600 14px Lexend, sans-serif';
+  ctx.textAlign = 'left'; ctx.fillText('Heißwind', 236, TUY - 16);
+  arrow(236, TUY, 262, TUY, S.blast ? '#c4521f' : '#56656d');
+  arrow(566, TUY, 540, TUY, S.blast ? '#c4521f' : '#56656d');
+
+  // Abstiche
+  const tapY = Y_BOT - 12;
+  ctx.fillStyle = '#4a545a';
+  ctx.fillRect(CX - hw(Y_BOT) - WALL - 26, tapY - 5, 30, 10);                    // Roheisenrinne links
+  ctx.fillRect(CX + hw(Y_BOT) - 4, Y_BOT - 46, WALL + 30, 10);                   // Schlackenrinne rechts
+  // Torpedopfanne
+  drawLadle(205, 598, S.torpedo, '#ff8a1e', 'Torpedopfanne');
+  drawKuebel(560, 596, S.kuebel);
+  if (S.tap) {
+    if (S.iron > 0.09) stream(CX - hw(Y_BOT) - WALL - 26, tapY, 238, 588, '#ffb347');
+    if (S.slag > 0.11) stream(CX + hw(Y_BOT) + WALL + 26, Y_BOT - 41, 560, 584, COL.slag);
+  }
+
+  if (S.showTemp) drawTemps();
+  if (S.showZones) drawZones();
+  if (S.showLabels) drawLabels();
+  if (S.station === 3) drawLens();
+}
+function stream(x0, y0, x1, y1, c) {
+  ctx.strokeStyle = c; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x0 + (x1 - x0) * 0.6, y0, x1, y1); ctx.stroke();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,.55)';
+  ctx.setLineDash([6, 8]); ctx.lineDashOffset = -S.t * 60;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x0 + (x1 - x0) * 0.6, y0, x1, y1); ctx.stroke();
+  ctx.setLineDash([]);
+}
+function drawLadle(x, y, f, c, name) {
+  ctx.fillStyle = '#59646b';
+  ctx.beginPath(); ctx.ellipse(x, y, 58, 16, 0, 0, 6.29); ctx.fill();
+  ctx.fillStyle = '#3c454a'; ctx.fillRect(x - 8, y - 20, 16, 8);
+  if (f > 0.02) { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y - 4, 50 * Math.min(1, 0.4 + f), 7 * Math.min(1, 0.4 + f), 0, 0, 6.29); ctx.fill(); }
+  ctx.fillStyle = '#2b3439'; ctx.beginPath(); ctx.arc(x - 34, y + 17, 6, 0, 6.29); ctx.arc(x + 34, y + 17, 6, 0, 6.29); ctx.fill();
+  ctx.fillStyle = '#16252d'; ctx.font = '13px Atkinson Hyperlegible, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(name, x, y + 36);
+}
+function drawKuebel(x, y, f) {
+  ctx.fillStyle = '#59646b';
+  ctx.beginPath(); ctx.moveTo(x - 30, y - 20); ctx.lineTo(x + 30, y - 20); ctx.lineTo(x + 22, y + 18); ctx.lineTo(x - 22, y + 18); ctx.closePath(); ctx.fill();
+  if (f > 0.02) { ctx.fillStyle = COL.slag; ctx.fillRect(x - 26, y - 18 + (1 - f) * 30, 52, 4 + f * 4); }
+  ctx.fillStyle = '#16252d'; ctx.font = '13px Atkinson Hyperlegible, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('Schlackenkübel', x + 36, y + 6);
+}
+function drawPiece(x, y, r, shp, rot, col, highlight) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.fillStyle = col; ctx.beginPath();
+  shp.forEach(([a, b], i) => i ? ctx.lineTo(a * r, b * r) : ctx.moveTo(a * r, b * r));
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 0.8; ctx.stroke();
+  if (highlight) { ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(-r * 0.3, -r * 0.3, r * 0.35, 0, 6.29); ctx.fill(); }
+  ctx.restore();
+}
+function drawGas(g) {
+  const c = g.type === 'air' ? COL.air : g.type === 'co' ? COL.co : COL.co2;
+  ctx.fillStyle = c; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 0.7;
+  ctx.beginPath(); ctx.arc(g.x, g.y, 3.1, 0, 6.29); ctx.fill(); ctx.stroke();
+}
+function arrow(x0, y0, x1, y1, c) {
+  ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  const a = Math.atan2(y1 - y0, x1 - x0);
+  ctx.beginPath(); ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - 9 * Math.cos(a - 0.45), y1 - 9 * Math.sin(a - 0.45));
+  ctx.lineTo(x1 - 9 * Math.cos(a + 0.45), y1 - 9 * Math.sin(a + 0.45));
+  ctx.closePath(); ctx.fill();
+}
+function mix(c1, c2, t) {                     // t=1 → c2
+  const a = parseInt(c1.slice(1), 16), b = parseInt(c2.slice(1), 16);
+  const r = Math.round(((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t);
+  const g = Math.round(((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t);
+  const bl = Math.round((a & 255) * (1 - t) + (b & 255) * t);
+  return `rgb(${r},${g},${bl})`;
+}
+
+// Temperaturen als Plaketten am linken Innenrand
+function drawTemps() {
+  const marks = [[Y_TOP + 14, 'ca. 200 °C'], [Z.pre, 'ca. 500 °C'], [Z.red, 'ca. 1000 °C'], [Z.melt - 22, 'ca. 1500 °C'], [TUY - 12, 'bis 2000 °C']];
+  ctx.font = '700 12.5px Atkinson Hyperlegible, sans-serif'; ctx.textAlign = 'left';
+  marks.forEach(([y, t]) => {
+    const x = CX - hw(y) + 6, w = ctx.measureText(t).width + 12;
+    ctx.fillStyle = 'rgba(22,37,45,.82)'; roundRect(x, y - 10, w, 20, 10); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.fillText(t, x + 6, y + 4.5);
+  });
+}
+function drawZones() {
+  const zs = [[Y_TOP, Z.pre, 'Vorwärmzone'], [Z.pre, Z.red, 'Reduktionszone'], [Z.red, Z.melt, 'Schmelzzone'], [Z.melt, Z.burn, 'Verbrennungszone']];
+  ctx.save(); furnacePath(0); ctx.clip();
+  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 1.5;
+  [Z.pre, Z.red, Z.melt, Z.burn].forEach(y => { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); });
+  ctx.restore(); ctx.setLineDash([]);
+  ctx.textAlign = 'left';
+  zs.forEach(([a, b, t]) => {
+    const xr = CX + hw((a + b) / 2) + WALL + 14;
+    const ym = (a + b) / 2;
+    ctx.strokeStyle = '#1c5a80'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(xr, a + 3); ctx.lineTo(xr + 6, a + 3); ctx.lineTo(xr + 6, b - 3); ctx.lineTo(xr, b - 3); ctx.stroke();
+    ctx.fillStyle = '#1c5a80'; ctx.font = '600 14px Lexend, sans-serif';
+    ctx.fillText(t, xr + 14, ym + 5);
+  });
+}
+function drawLabels() {
+  const L = [
+    ['Gicht', 118, 52, CX - 60, 54],
+    ['Gichtgas', 118, 112, CX - hw(Y_TOP) - WALL, 96, 'r'],
+    ['Eisenerz', 118, 170, CX - 30, 172],
+    ['Koks', 118, 222, CX - 40, 226],
+    ['Heißwind', 118, 434, 250, TUY - 2],
+    ['Schlacke', 118, 494, CX - 80, Y_BOT - 4 - S.iron * IRON_MAX - Math.max(S.slag, 0.15) * SLAG_MAX / 2],
+    ['Roheisen', 118, 540, CX - 60, Y_BOT - 4 - Math.max(S.iron, 0.2) * IRON_MAX / 2]
+  ];
+  // Gichtgas: Kasten rechts neben der Leitung
+  L[1][1] = 640; L[1][2] = 40; L[1][3] = 566; L[1][4] = 46;
+  // Koks / Eisenerz auf vorhandene Stücke ausrichten
+  const findPiece = (type, y0) => {
+    let best = null, bd = 1e9;
+    for (const p of S.pieces) { if (p.type !== type) continue; const d = Math.abs(p.y - y0) + Math.abs(p.u) * 30; if (d < bd) { bd = d; best = p; } }
+    return best;
+  };
+  const e = findPiece('erz', 170), k = findPiece('koks', 230);
+  if (e) { L[2][3] = px(e); L[2][4] = e.y; }
+  if (k) { L[3][3] = px(k); L[3][4] = k.y; }
+  ctx.font = '700 14px Atkinson Hyperlegible, sans-serif'; ctx.textAlign = 'center';
+  for (const [t, x, y, ax, ay] of L) {
+    const w = 96, h = 24;
+    ctx.strokeStyle = '#16252d'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ax, ay); ctx.stroke();
+    ctx.fillStyle = '#16252d'; ctx.beginPath(); ctx.arc(ax, ay, 3, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#1c5a80'; ctx.lineWidth = 1.6;
+    roundRect(x - w / 2, y - h / 2, w, h, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1c5a80'; ctx.fillText(t, x, y + 5);
+  }
+}
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+// Lupe: Teilchen in der Reduktionszone
+function atom(x, y, r, c, label) {
+  ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.29); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.35, r * 0.35, 0, 6.29); ctx.fill();
+}
+function drawLens() {
+  const lx = 850, ly = 300, lr = 128;
+  const zx = CX + 50, zy = 300;
+  ctx.strokeStyle = '#16252d'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(zx, zy, 24, 0, 6.29); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(zx + 17, zy - 17); ctx.lineTo(lx - lr * 0.72, ly - lr * 0.7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(zx + 17, zy + 17); ctx.lineTo(lx - lr * 0.72, ly + lr * 0.7); ctx.stroke();
+  ctx.fillStyle = '#fbfaf7'; ctx.beginPath(); ctx.arc(lx, ly, lr, 0, 6.29); ctx.fill();
+  ctx.lineWidth = 7; ctx.strokeStyle = '#59646b'; ctx.stroke();
+  ctx.save(); ctx.beginPath(); ctx.arc(lx, ly, lr - 4, 0, 6.29); ctx.clip();
+
+  const T = 6.5, t = S.lensT % T;
+  const ease = v => v < 0 ? 0 : v > 1 ? 1 : v * v * (3 - 2 * v);
+  const fe = { x: lx - 34, y: ly + 10 };
+  const oStart = { x: fe.x + 33, y: fe.y };
+  // CO-Teilchen nähert sich von rechts unten
+  const p1 = ease(t / 1.6);
+  const cX = lx + 80 - 52 * p1, cY = ly + 82 - 46 * p1;    // Kohlenstoff
+  // Sauerstoff wechselt hinüber
+  const p2 = ease((t - 2.0) / 1.2);
+  const oTarget = { x: cX - 27, y: cY };
+  const ox = oStart.x + (oTarget.x - oStart.x) * p2, oy = oStart.y + (oTarget.y - oStart.y) * p2;
+  // CO2 steigt auf
+  const p3 = ease((t - 3.6) / 2.2);
+  const up = -130 * p3, side = 40 * p3;
+  const fade = t > 5.8 ? 1 - (t - 5.8) / 0.7 : 1;
+  ctx.globalAlpha = Math.max(0, fade);
+  atom(fe.x, fe.y, 24, COL.atomFe);
+  atom(cX + side, cY + up, 15, COL.atomC);
+  atom(cX + 27 + side, cY + up, 13, COL.atomO);
+  atom(p2 < 1 ? ox : ox + side, p2 < 1 ? oy : oy + up, 13, COL.atomO);
+  ctx.globalAlpha = 1;
+  // Beschriftung
+  ctx.font = '700 14px Atkinson Hyperlegible, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#16252d';
+  if (t < 2.2) {
+    ctx.fillText('Eisenoxid', fe.x + 14, fe.y - 36);
+    ctx.fillText('Kohlenstoffmonooxid', cX + 14, cY + 36);
+  } else if (t > 3.4 && t < 6) {
+    ctx.fillText('Eisen', fe.x, fe.y - 36);
+    ctx.fillText('Kohlenstoffdioxid', cX + side, cY + up - 26);
+  }
+  ctx.restore();
+  ctx.font = '600 13px Lexend, sans-serif'; ctx.fillStyle = '#56656d'; ctx.textAlign = 'center';
+  ctx.fillText('LUPE · Teilchenmodell, vereinfacht', lx, ly + lr + 26);
+}
+
+// ------------------------------------------------------------
+// Zeichnen: Konverter
+// ------------------------------------------------------------
+function convPath(off) {
+  const ys = []; for (let y = KV.mouthY; y <= KV.bot; y += 4) ys.push(y);
+  ctx.beginPath();
+  ys.forEach((y, i) => i ? ctx.lineTo(KV.cx - kvHalf(y) - off, y) : ctx.moveTo(KV.cx - kvHalf(y) - off, y - off * 0.2));
+  ctx.quadraticCurveTo(KV.cx, KV.bot + 26 + off * 1.3, KV.cx + kvHalf(KV.bot) + off, KV.bot);
+  [...ys].reverse().forEach(y => ctx.lineTo(KV.cx + kvHalf(y) + off, y));
+}
+function drawConverter() {
+  const c = S.conv;
+  ctx.fillStyle = '#d5dbde'; ctx.fillRect(0, 600, W, 40);
+  // Halterung
+  ctx.fillStyle = '#6c777d'; ctx.fillRect(KV.cx - 190, 330, 26, 270); ctx.fillRect(KV.cx + 164, 330, 26, 270);
+  ctx.fillStyle = '#4a545a'; ctx.beginPath(); ctx.arc(KV.cx - 177, 340, 16, 0, 6.29); ctx.arc(KV.cx + 177, 340, 16, 0, 6.29); ctx.fill();
+  convPath(22); ctx.fillStyle = COL.steelShell; ctx.fill();
+  convPath(16); ctx.fillStyle = COL.brick; ctx.fill();
+  convPath(0); ctx.fillStyle = '#3c2a22'; ctx.fill();
+  // Schmelze
+  ctx.save(); convPath(0); ctx.clip();
+  const g = ctx.createLinearGradient(0, KV.surf, 0, KV.bot + 20);
+  g.addColorStop(0, '#ffe08a'); g.addColorStop(0.3, '#ff9a2e'); g.addColorStop(1, '#d4541b');
+  ctx.fillStyle = g; ctx.fillRect(0, KV.surf, W, 200);
+  const wob = c.blowing ? 4 : 1.2;
+  ctx.fillStyle = 'rgba(255,240,190,.7)';
+  for (let x = KV.cx - 140; x < KV.cx + 140; x += 18) {
+    ctx.beginPath(); ctx.ellipse(x, KV.surf + Math.sin(S.t * 5 + x) * wob, 9, 2.2, 0, 0, 6.29); ctx.fill();
+  }
+  for (const d of c.dots) { ctx.fillStyle = '#1d1d1d'; ctx.beginPath(); ctx.arc(d.x, d.y, 4.2, 0, 6.29); ctx.fill(); }
+  for (const o of c.ox) drawO2(o.x, o.y);
+  for (const gq of c.gas) { ctx.fillStyle = COL.co; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(gq.x, gq.y, 4, 0, 6.29); ctx.fill(); ctx.stroke(); }
+  ctx.restore();
+  for (const gq of c.gas) if (gq.y < KV.mouthY) { ctx.fillStyle = COL.co; ctx.beginPath(); ctx.arc(gq.x, gq.y, 4, 0, 6.29); ctx.fill(); }
+  for (const f of S.flashes) {
+    ctx.strokeStyle = f.c; ctx.globalAlpha = 1 - f.t / 0.45; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.5 + f.t * 2), 0, 6.29); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // Flamme an der Mündung
+  if (c.flame > 0.01) {
+    const fl = c.flame;
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = ['rgba(255,170,60,.55)', 'rgba(255,210,110,.55)', 'rgba(255,245,200,.7)'][i];
+      const hgt = (130 - i * 34) * fl * (0.9 + 0.1 * Math.sin(S.t * 13 + i));
+      const wd = 46 - i * 12;
+      ctx.beginPath(); ctx.moveTo(KV.cx - wd, KV.mouthY);
+      ctx.quadraticCurveTo(KV.cx - wd * 0.6, KV.mouthY - hgt * 0.6, KV.cx + Math.sin(S.t * 7) * 6, KV.mouthY - hgt);
+      ctx.quadraticCurveTo(KV.cx + wd * 0.6, KV.mouthY - hgt * 0.6, KV.cx + wd, KV.mouthY);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  // Sauerstofflanze
+  ctx.fillStyle = '#9aa5ab'; ctx.fillRect(KV.cx - 7, 40, 14, 290);
+  ctx.fillStyle = '#5c676d'; ctx.fillRect(KV.cx - 10, 322, 20, 10);
+  ctx.fillStyle = '#16252d'; ctx.font = '600 14px Lexend, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('Sauerstoff', KV.cx + 16, 56);
+  arrow(KV.cx + 60, 64, KV.cx + 60, 92, c.blowing ? COL.atomO : '#56656d');
+  ctx.font = '13px Atkinson Hyperlegible, sans-serif'; ctx.fillStyle = '#56656d';
+  ctx.fillText('Lanze', KV.cx + 16, 120);
+  ctx.textAlign = 'center'; ctx.font = '600 15px Lexend, sans-serif'; ctx.fillStyle = '#16252d';
+  ctx.fillText('Konverter', KV.cx, 590);
+
+  drawGauge();
+  drawHammer();
+}
+function drawO2(x, y) {
+  ctx.fillStyle = COL.atomO; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 0.8;
+  ctx.beginPath(); ctx.arc(x - 3.2, y, 3.6, 0, 6.29); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + 3.2, y, 3.6, 0, 6.29); ctx.fill(); ctx.stroke();
+}
+function drawGauge() {
+  const x = 612, y0 = 470, y1 = 170, w = 30;
+  const c = cPercent();
+  const yOf = v => y0 - (v / 5) * (y0 - y1);
+  ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#56656d'; ctx.lineWidth = 1.5;
+  roundRect(x, y1, w, y0 - y1, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = c >= 2 ? '#56656d' : '#1f6b42';
+  roundRect(x + 4, yOf(c), w - 8, y0 - yOf(c) - 4, 4); ctx.fill();
+  ctx.fillStyle = '#16252d'; ctx.font = '13px Atkinson Hyperlegible, sans-serif'; ctx.textAlign = 'left';
+  [0, 1, 3, 4, 5].forEach(v => { ctx.fillRect(x + w, yOf(v) - 0.75, 6, 1.5); ctx.fillText(v + ' %', x + w + 10, yOf(v) + 4); });
+  ctx.strokeStyle = '#1f6b42'; ctx.setLineDash([5, 4]); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x - 10, yOf(2)); ctx.lineTo(x + w + 8, yOf(2)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#1f6b42'; ctx.font = '700 13px Atkinson Hyperlegible, sans-serif';
+  ctx.fillText('2 %', x + w + 10, yOf(2) + 4);
+  ctx.fillText('darunter: Stahl', x + w + 10, yOf(2) + 20);
+  ctx.fillStyle = '#16252d'; ctx.font = '600 14px Lexend, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Kohlenstoff', x + w / 2, y1 - 30);
+  ctx.fillText('im Eisen', x + w / 2, y1 - 12);
+  ctx.font = '700 16px Atkinson Hyperlegible, sans-serif';
+  ctx.fillText(c.toFixed(1).replace('.', ',') + ' %', x + w / 2, y0 + 24);
+  ctx.fillStyle = c >= 2 ? '#a8441a' : '#1f6b42';
+  ctx.fillText(c >= 2 ? 'Roheisen' : 'Stahl', x + w / 2, y0 + 44);
+}
+function drawHammer() {
+  const ax = 860, ay = 560;
+  ctx.fillStyle = '#16252d'; ctx.font = '600 14px Lexend, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Hammertest', ax, 330);
+  // Amboss
+  ctx.fillStyle = '#4a545a';
+  ctx.beginPath(); ctx.moveTo(ax - 70, ay - 22); ctx.lineTo(ax + 80, ay - 22); ctx.lineTo(ax + 60, ay - 4); ctx.lineTo(ax + 30, ay);
+  ctx.lineTo(ax + 30, ay + 20); ctx.lineTo(ax + 50, ay + 40); ctx.lineTo(ax - 50, ay + 40); ctx.lineTo(ax - 30, ay + 20); ctx.lineTo(ax - 30, ay); ctx.lineTo(ax - 50, ay - 8); ctx.closePath(); ctx.fill();
+  const hm = S.hammer;
+  const barY = ay - 30;
+  let hy = 380;
+  if (hm) {
+    const t = hm.t;
+    hy = t < 0.45 ? 380 + (barY - 34 - 380) * (t / 0.45) ** 2 : t < 0.9 ? barY - 34 - (t - 0.45) * 60 : barY - 34 - 27 - (t - 0.9) * 40;
+    hy = Math.max(hy, 370);
+    const hit = t >= 0.45;
+    const label = hm.mat === 'roh' ? 'Roheisen' : 'Stahl';
+    if (hm.mat === 'roh') {
+      if (!hit) bar(ax, barY, 0, '#5d666b');
+      else {
+        const k = Math.min(1, (t - 0.45) * 3);
+        ctx.save(); ctx.translate(ax - 40 - 30 * k, barY + 10 * k); ctx.rotate(-0.4 * k); ctx.fillStyle = '#5d666b'; ctx.fillRect(-30, -7, 60, 14); ctx.restore();
+        ctx.save(); ctx.translate(ax + 6, barY + 2 * k); ctx.rotate(0.15 * k); ctx.fillStyle = '#5d666b'; ctx.fillRect(-16, -7, 30, 14); ctx.restore();
+        ctx.save(); ctx.translate(ax + 52 + 34 * k, barY + 8 * k); ctx.rotate(0.5 * k); ctx.fillStyle = '#5d666b'; ctx.fillRect(-24, -7, 48, 14); ctx.restore();
+        if (t > 0.6) { ctx.fillStyle = '#a8441a'; ctx.font = '700 15px Atkinson Hyperlegible, sans-serif'; ctx.fillText('Roheisen zerspringt: spröde', ax, 610 > H - 20 ? H - 22 : 610); }
+      }
+    } else {
+      const k = hit ? Math.min(1, (t - 0.45) * 3) : 0;
+      bar(ax, barY, k, '#8f9aa0');
+      if (t > 0.6) { ctx.fillStyle = '#1f6b42'; ctx.font = '700 15px Atkinson Hyperlegible, sans-serif'; ctx.fillText('Stahl verbiegt sich: zäh', ax, H - 22); }
+    }
+    ctx.fillStyle = '#16252d'; ctx.font = '13px Atkinson Hyperlegible, sans-serif'; ctx.fillText(label, ax, 352);
+  } else {
+    ctx.fillStyle = '#56656d'; ctx.font = '13px Atkinson Hyperlegible, sans-serif'; ctx.fillText('Wähle unten einen Test.', ax, 352);
+  }
+  // Hammer
+  ctx.save(); ctx.translate(ax, hy);
+  ctx.fillStyle = '#8b5a34'; ctx.fillRect(-5, -70, 10, 70);
+  ctx.fillStyle = '#3c454a'; ctx.fillRect(-28, 0, 56, 28);
+  ctx.restore();
+}
+function bar(ax, y, bend, c) {
+  ctx.strokeStyle = c; ctx.lineWidth = 14; ctx.lineCap = 'butt';
+  ctx.beginPath(); ctx.moveTo(ax - 75, y - bend * 18); ctx.quadraticCurveTo(ax, y + bend * 22, ax + 75, y - bend * 18); ctx.stroke();
+}
+
+// ------------------------------------------------------------
+// Stationen, Bedienung und Texte
+// ------------------------------------------------------------
+const STATIONS = [
+  { n: 1, short: 'Befüllen', title: '1 · Der Hochofen wird befüllt' },
+  { n: 2, short: 'Heißwind', title: '2 · Heißwind: der Koks verbrennt' },
+  { n: 3, short: 'Reduktion', title: '3 · Aus Eisenoxid wird Eisen' },
+  { n: 4, short: 'Abstich', title: '4 · Roheisen und Schlacke' },
+  { n: 5, short: 'Stahl', title: '5 · Vom Roheisen zum Stahl' }
+];
+const LEG = {
+  furnace: [
+    ['sw', COL.erz, 'Eisenerz (enthält Eisenoxid)'], ['sw', COL.eisen, 'Eisen (fest)'], ['sw', COL.koks, 'Koks (Kohlenstoff)'], ['sw', COL.kalk, 'Kalk'],
+    ['dot', COL.air, 'Heißwind (heiße Luft)'], ['dot', COL.co, 'Kohlenstoffmonooxid'], ['dot', COL.co2, 'Kohlenstoffdioxid'],
+    ['sw', COL.iron, 'Roheisen (flüssig)'], ['sw', COL.slag, 'Schlacke (flüssig)']
+  ],
+  lens: [['dot', COL.atomFe, 'Eisen-Teilchen'], ['dot', COL.atomO, 'Sauerstoff-Teilchen'], ['dot', COL.atomC, 'Kohlenstoff-Teilchen']],
+  conv: [['sw', COL.iron, 'flüssiges Eisen'], ['dot', '#1d1d1d', 'Kohlenstoff im Eisen'], ['dot', COL.atomO, 'Sauerstoff (aufgeblasen)'], ['dot', COL.co, 'entweichendes Gas']]
+};
+const INFO = {
+  1: ['Oben an der <b>Gicht</b> werden abwechselnd Schichten aus <b>Eisenerz</b>, <b>Koks</b> und <b>Kalk</b> eingefüllt.',
+      'Eisenerz ist ein Gestein, das viel <b>Eisenoxid</b> enthält. Koks wird aus Steinkohle hergestellt und besteht fast nur aus <b>Kohlenstoff</b>.',
+      'Der Kalk wird gebraucht, um die Gesteinsreste aus dem Erz zu binden.'],
+  2: ['Unten wird durch Düsen etwa 1200 °C heiße Luft eingeblasen, der <b>Heißwind</b>. Der Sauerstoff der Luft reagiert mit dem Koks.',
+      'Dabei wird sehr viel Wärme frei. Unten im Ofen wird es bis zu <b>2000 °C</b> heiß.',
+      'Weil viel Koks und nur wenig Sauerstoff vorhanden sind, entsteht dabei vor allem das Gas <b>Kohlenstoffmonooxid</b>.',
+      'Die heißen Gase strömen nach oben. Die festen Stoffe rutschen langsam nach unten. Man spricht vom <b>Gegenstrom</b>.'],
+  3: ['In der <b>Reduktionszone</b> strömt Kohlenstoffmonooxid an den Erzbrocken vorbei.',
+      'Beobachte in der Lupe, was mit dem Sauerstoff-Teilchen des Eisenoxids passiert.',
+      'Das rotbraune Erz wird dabei nach und nach zu grauem Eisen.'],
+  4: ['Weiter unten ist es so heiß, dass das Eisen <b>schmilzt</b>. Es nimmt dabei etwas Kohlenstoff auf. So entsteht <b>Roheisen</b>.',
+      'Die Gesteinsreste bilden mit dem Kalk die <b>Schlacke</b>. Sie ist leichter als Roheisen und schwimmt deshalb oben.',
+      'Beim <b>Abstich</b> lässt man Roheisen und Schlacke getrennt ab. Oben verlässt das <b>Gichtgas</b> den Ofen.'],
+  5: ['Roheisen enthält etwa <b>4 % Kohlenstoff</b>. Es ist hart, aber spröde.',
+      'Im <b>Konverter</b> wird reiner Sauerstoff auf das flüssige Roheisen geblasen. Der Sauerstoff reagiert mit dem Kohlenstoff im Eisen. Dabei entsteht ein Gas, das entweicht.',
+      'Übrig bleibt <b>Stahl</b> mit weniger als 2 % Kohlenstoff.']
+};
+const FACT = {
+  1: 'Der Weg von der Gicht bis nach unten dauert in einem echten Hochofen mehrere Stunden. Ein Hochofen läuft Tag und Nacht, oft viele Jahre ohne Pause.',
+  2: 'Eisen schmilzt erst bei 1538 °C, Kupfer schon bei 1085 °C. Deshalb konnten die Menschen Kupfer viel früher gewinnen als Eisen.',
+  3: 'Auch der Koks selbst kann Eisenoxid reduzieren. Den größten Teil der Arbeit übernimmt aber das Gas, weil es durch alle Lücken zwischen den Brocken strömt.',
+  4: 'Schlacke ist kein Abfall: Sie wird zum Beispiel im Straßenbau und für Zement verwendet. Das Gichtgas enthält noch Kohlenstoffmonooxid und wird zum Aufheizen des Heißwinds genutzt.',
+  5: 'Stahl steckt in Autos, Fahrrädern, Brücken, Schienen und Besteck. Weltweit verursacht die Herstellung von Eisen und Stahl rund 9 % der Treibhausgase.'
+};
+const HINT = {
+  1: () => S.filled ? 'Der Hochofen ist gefüllt. Achte auf die Schichten. Weiter geht es mit Station 2.'
+       : S.filling ? 'Beobachte, welche Stoffe von oben in den Hochofen kommen.'
+       : 'Klicke auf „Befüllen“ und beobachte, welche Stoffe oben in den Hochofen kommen.',
+  2: () => S.blast ? 'Beobachte, was mit dem Koks passiert und in welche Richtung die Gase und die festen Stoffe wandern.'
+       : 'Schalte den Heißwind ein. Beobachte, was mit dem Koks passiert.',
+  3: () => 'Beobachte die Lupe: Was passiert mit dem Sauerstoff-Teilchen des Eisenoxids? Achte auch auf die Farbe der Erzbrocken.',
+  4: () => S.tap ? 'Beobachte, aus welcher Öffnung Roheisen und aus welcher Schlacke fließt.'
+       : 'Öffne den Abstich. Beobachte vorher, welche Schicht oben schwimmt.',
+  5: () => S.conv && S.conv.done ? 'Aus Roheisen ist Stahl geworden. Vergleiche Roheisen und Stahl im Hammertest.'
+       : S.conv && S.conv.blowing ? 'Beobachte, was mit dem Kohlenstoff im Eisen passiert und wie sich die Anzeige verändert.'
+       : 'Blase Sauerstoff auf das Roheisen. Teste vorher das Roheisen im Hammertest.'
+};
+
+function markDone(n) { S.visited.add(n); const b = document.querySelector(`.st-btn[data-n="${n}"]`); if (b) b.classList.add('done'); }
+
+function prepare(n) {
+  if (n >= 2 && !S.filled) instantFill();
+  if (n >= 3 && !S.blast) { S.blast = true; S.heat = 1; }
+  if (n === 3) { S.showZones = true; }
+  if (n === 2) { S.showTemp = true; }
+  if (n === 4) { if (S.iron < 0.7) S.iron = 0.85; if (S.slag < 0.6) S.slag = 0.8; S.showZones = false; }
+  if (n === 5 && !S.conv) S.conv = newConv();
+  if (n >= 2 && n <= 4 && S.gas.length < 20 && S.blast) warmup(4);
+}
+function warmup(sec) {                         // Gase schon unterwegs, damit die Szene nicht leer startet
+  const dt = 1 / 30;
+  for (let i = 0; i < sec * 30; i++) stepFurnace(dt);
+}
+function go(n) {
+  S.station = n; S.visited.add(n); prepare(n); render();
+}
+
+function btn(label, cls, on, dis) {
+  const b = document.createElement('button');
+  b.className = 'act' + (cls ? ' ' + cls : ''); b.textContent = label; b.disabled = !!dis;
+  b.addEventListener('click', on); return b;
+}
+function render() {
+  const st = STATIONS[S.station - 1];
+  document.getElementById('stTitle').textContent = st.title;
+  // Stationsleiste
+  const nav = document.getElementById('stations'); nav.innerHTML = '';
+  STATIONS.forEach(s => {
+    const b = document.createElement('button');
+    b.className = 'st-btn' + (s.n === S.station ? ' active' : '') + (S.visited.has(s.n) && s.n !== S.station ? ' done' : '');
+    b.dataset.n = s.n;
+    b.innerHTML = `<span class="n">${s.n}</span>${s.short}`;
+    b.addEventListener('click', () => go(s.n));
+    nav.appendChild(b);
+  });
+  // Hinweis, Info, Legende
+  document.getElementById('hint').innerHTML = '<b>Auftrag</b>' + HINT[S.station]();
+  document.getElementById('info').innerHTML = INFO[S.station].map(t => `<p>${t}</p>`).join('') +
+    `<div class="fact"><b>Gut zu wissen:</b> ${FACT[S.station]}</div>`;
+  const legs = S.station === 5 ? [['Im Konverter', LEG.conv]] : S.station === 3 ? [['Im Hochofen', LEG.furnace], ['In der Lupe', LEG.lens]] : [['Im Hochofen', LEG.furnace]];
+  document.getElementById('legend').innerHTML = legs.map(([h, items]) =>
+    `<h3>${h}</h3><ul>${items.map(([k, c, t]) => `<li><span class="sw ${k === 'dot' ? 'dot' : ''}" style="background:${c}"></span>${t}</li>`).join('')}</ul>`).join('<div style="height:10px"></div>');
+  // Werkzeuge
+  const furnaceView = S.station < 5;
+  [['tTemp', S.showTemp], ['tZones', S.showZones], ['tLabels', S.showLabels]].forEach(([id, v]) => {
+    const b = document.getElementById(id); b.hidden = !furnaceView; b.setAttribute('aria-pressed', String(v));
+  });
+  document.getElementById('tFast').setAttribute('aria-pressed', String(S.fast));
+  document.getElementById('tPause').setAttribute('aria-pressed', String(S.paused));
+  document.getElementById('tPause').textContent = S.paused ? 'Weiter' : 'Pause';
+  // Aktionen
+  const A = document.getElementById('actions'); A.innerHTML = '';
+  const next = S.station < 5 ? btn('Weiter zu Station ' + (S.station + 1), 'nav', () => go(S.station + 1)) : null;
+  if (S.station === 1) {
+    A.appendChild(btn(S.filled ? 'Neu befüllen' : 'Befüllen', '', () => { S.blast = false; S.heat = 0; S.gas = []; S.drops = []; S.iron = 0; S.slag = 0; startFill(); render(); }, S.filling));
+  } else if (S.station === 2) {
+    A.appendChild(btn(S.blast ? 'Heißwind ausschalten' : 'Heißwind einschalten', 'warm', () => { S.blast = !S.blast; if (S.blast) markDone(2); render(); }));
+  } else if (S.station === 3) {
+    A.appendChild(btn('Lupe neu starten', '', () => { S.lensT = 0; markDone(3); }));
+  } else if (S.station === 4) {
+    A.appendChild(btn('Abstich öffnen', 'warm', () => { S.tap = true; markDone(4); render(); }, S.tap || S.iron < 0.2));
+  } else if (S.station === 5) {
+    const c = S.conv;
+    A.appendChild(btn(c.done ? 'Neues Roheisen einfüllen' : 'Sauerstoff aufblasen', c.done ? 'nav' : 'warm', () => {
+      if (c.done) { S.conv = newConv(); S.hammer = null; } else { c.blowing = true; }
+      render();
+    }, c.blowing));
+    A.appendChild(btn('Hammertest: Roheisen', '', () => { S.hammer = { mat: 'roh', t: 0 }; }));
+    A.appendChild(btn('Hammertest: Stahl', '', () => { S.hammer = { mat: 'stahl', t: 0 }; }, !c.done));
+  }
+  if (next) A.appendChild(next);
+  updateReadouts();
+}
+function updateReadouts() {
+  const R = document.getElementById('readouts');
+  let html = '';
+  if (S.station <= 4) {
+    html += `<span class="chip">Heißwind <b>${S.blast ? 'an' : 'aus'}</b></span>`;
+    html += `<span class="chip">Roheisen im Ofen <b>${Math.round(S.iron * 100)} %</b></span>`;
+    if (S.station === 4) html += `<span class="chip">Temperatur der Schmelze <b>ca. 1450 °C</b></span>`;
+  } else {
+    html += `<span class="chip">Kohlenstoff im Eisen <b>${cPercent().toFixed(1).replace('.', ',')} %</b></span>`;
+  }
+  if (R.dataset.h !== html) { R.innerHTML = html; R.dataset.h = html; }
+}
+
+// Werkzeug-Schalter
+document.getElementById('tTemp').addEventListener('click', () => { S.showTemp = !S.showTemp; render(); });
+document.getElementById('tZones').addEventListener('click', () => { S.showZones = !S.showZones; render(); });
+document.getElementById('tLabels').addEventListener('click', () => { S.showLabels = !S.showLabels; render(); });
+document.getElementById('tFast').addEventListener('click', () => { S.fast = !S.fast; render(); });
+document.getElementById('tPause').addEventListener('click', () => { S.paused = !S.paused; render(); });
+
+// ------------------------------------------------------------
+// Schleife
+// ------------------------------------------------------------
+let last = performance.now(), roT = 0;
+function frame(now) {
+  let dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (S.paused) dt = 0;
+  const k = S.fast ? 3 : 1;
+  const steps = k;
+  for (let i = 0; i < steps; i++) {
+    if (S.station === 5) stepConv(dt); else stepFurnace(dt);
+  }
+  S.t += dt * k; S.lensT += dt;
+  draw();
+  roT += dt; if (roT > 0.25) { roT = 0; updateReadouts(); }
+  requestAnimationFrame(frame);
+}
+function draw() {
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.fillStyle = '#eef1f3'; ctx.fillRect(0, 0, W, H);
+  if (S.station === 5) drawConverter(); else drawFurnace();
+}
+// Für Vorschaubilder: Zeit von außen vorspulen
+window.__sim = { S, go, stepFurnace, stepConv, draw, render, startFill };
+
+resize(); render();
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>

@@ -151,6 +151,8 @@ function hw(y) {                       // halbe Innenbreite des Ofens
 const Z = { pre: 200, red: 380, melt: 458, burn: 505 };   // Zonengrenzen (y)
 const TUY = 484;                                          // Höhe der Blasformen
 const IRON_MAX = 54, SLAG_MAX = 22;
+const SLAG_HOLE = Y_BOT - 54;          // Schlackenabstich: knapp über der Roheisen-Oberfläche
+const IRON_TAP = 0.89;                 // Füllstand Roheisen vor dem Abstich (Oberfläche knapp unter dem Schlackenabstich)
 
 const COL = {
   erz: '#8b3a1f', eisen: '#7d858b', koks: '#272727', kalk: '#e9e4d6',
@@ -359,12 +361,14 @@ function stepFurnace(dt) {
   S.drops = S.drops.filter(d => !d.dead);
 
   // Abstich
-  if (S.tap) {
-    const di = Math.min(S.iron - 0.08, 0.16 * dt);
-    const ds = Math.min(S.slag - 0.1, 0.2 * dt);
-    if (di > 0) { S.iron -= di; S.torpedo = Math.min(1, S.torpedo + di * 0.9); }
-    if (ds > 0) { S.slag -= ds; S.kuebel = Math.min(1, S.kuebel + ds * 0.9); }
-    if (di <= 0 && ds <= 0) { S.tap = false; render(); }
+  // Station 4: Roheisen steigt nicht über den Schlackenabstich
+  if (S.station === 4 && S.tap !== 'iron') S.iron = Math.min(S.iron, IRON_TAP);
+  if (S.tap === 'slag') {                 // zuerst läuft die Schlacke oben ab
+    if (S.slag > 0.3) { const ds = Math.min(S.slag - 0.3, 0.22 * dt); S.slag -= ds; S.kuebel = Math.min(1, S.kuebel + ds * 1.2); }
+    else { S.tap = 'iron'; render(); }
+  } else if (S.tap === 'iron') {          // dann das Roheisen unten
+    if (S.iron > 0.1) { const di = Math.min(S.iron - 0.1, 0.18 * dt); S.iron -= di; S.torpedo = Math.min(1, S.torpedo + di * 1.1); }
+    else { S.tap = false; render(); }
   }
 
   for (const f of S.flashes) f.t += dt;
@@ -444,6 +448,7 @@ function stepConv(dt) {
   }
   c.gas = c.gas.filter(g => !g.dead);
   c.flame = c.blowing ? Math.min(1, c.flame + dt * 2) : Math.max(0, c.flame - dt);
+  if (!c.steel && cPercent() < 2) { c.steel = true; render(); }
   if (c.blowing && c.dots.length <= 2) { c.blowing = false; c.done = true; markDone(5); render(); }
   for (const f of S.flashes) f.t += dt;
   S.flashes = S.flashes.filter(f => f.t < 0.45);
@@ -583,14 +588,12 @@ function drawFurnace() {
   const tapY = Y_BOT - 12;
   ctx.fillStyle = '#4a545a';
   ctx.fillRect(CX - hw(Y_BOT) - WALL - 26, tapY - 5, 30, 10);                    // Roheisenrinne links
-  ctx.fillRect(CX + hw(Y_BOT) - 4, Y_BOT - 46, WALL + 30, 10);                   // Schlackenrinne rechts
+  ctx.fillRect(CX + hw(Y_BOT) - 4, SLAG_HOLE - 5, WALL + 30, 10);                // Schlackenrinne rechts
   // Torpedopfanne
   drawLadle(205, 598, S.torpedo, '#ff8a1e', 'Torpedopfanne');
   drawKuebel(560, 596, S.kuebel);
-  if (S.tap) {
-    if (S.iron > 0.09) stream(CX - hw(Y_BOT) - WALL - 26, tapY, 238, 588, '#ffb347');
-    if (S.slag > 0.11) stream(CX + hw(Y_BOT) + WALL + 26, Y_BOT - 41, 560, 584, COL.slag);
-  }
+  if (S.tap === 'iron') stream(CX - hw(Y_BOT) - WALL - 26, tapY, 238, 588, '#ffb347');
+  if (S.tap === 'slag') stream(CX + hw(Y_BOT) + WALL + 26, SLAG_HOLE, 560, 584, COL.slag);
 
   if (S.showTemp) drawTemps();
   if (S.showZones) drawZones();
@@ -864,7 +867,7 @@ function drawGauge() {
 function drawHammer() {
   const ax = 860, ay = 560;
   ctx.fillStyle = '#16252d'; ctx.font = '600 14px Lexend, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Hammertest', ax, 330);
+  ctx.fillText('Hammertest', ax, 282);
   // Amboss
   ctx.fillStyle = '#4a545a';
   ctx.beginPath(); ctx.moveTo(ax - 70, ay - 22); ctx.lineTo(ax + 80, ay - 22); ctx.lineTo(ax + 60, ay - 4); ctx.lineTo(ax + 30, ay);
@@ -892,9 +895,9 @@ function drawHammer() {
       bar(ax, barY, k, '#8f9aa0');
       if (t > 0.6) { ctx.fillStyle = '#1f6b42'; ctx.font = '700 15px Atkinson Hyperlegible, sans-serif'; ctx.fillText('Stahl verbiegt sich: zäh', ax, H - 22); }
     }
-    ctx.fillStyle = '#16252d'; ctx.font = '13px Atkinson Hyperlegible, sans-serif'; ctx.fillText(label, ax, 352);
+    ctx.fillStyle = '#16252d'; ctx.font = '13px Atkinson Hyperlegible, sans-serif'; ctx.fillText(label, ax, 301);
   } else {
-    ctx.fillStyle = '#56656d'; ctx.font = '13px Atkinson Hyperlegible, sans-serif'; ctx.fillText('Wähle unten einen Test.', ax, 352);
+    ctx.fillStyle = '#56656d'; ctx.font = '13px Atkinson Hyperlegible, sans-serif'; ctx.fillText('Wähle unten einen Test.', ax, 301);
   }
   // Hammer
   ctx.save(); ctx.translate(ax, hy);
@@ -958,11 +961,13 @@ const HINT = {
   2: () => S.blast ? 'Beobachte, was mit dem Koks passiert und in welche Richtung die Gase und die festen Stoffe wandern.'
        : 'Schalte den Heißwind ein. Beobachte, was mit dem Koks passiert.',
   3: () => 'Beobachte die Lupe: Was passiert mit dem Sauerstoff-Teilchen des Eisenoxids? Achte auch auf die Farbe der Erzbrocken.',
-  4: () => S.tap ? 'Beobachte, aus welcher Öffnung Roheisen und aus welcher Schlacke fließt.'
+  4: () => S.tap === 'slag' ? 'Zuerst fließt die Schlacke durch die obere Öffnung in den Schlackenkübel. Warum liegt diese Öffnung höher?'
+       : S.tap === 'iron' ? 'Jetzt fließt das Roheisen durch die untere Öffnung in die Torpedopfanne.'
+       : S.torpedo > 0.05 ? 'Roheisen und Schlacke wurden getrennt abgelassen. Weiter geht es mit Station 5.'
        : 'Öffne den Abstich. Beobachte vorher, welche Schicht oben schwimmt.',
-  5: () => S.conv && S.conv.done ? 'Aus Roheisen ist Stahl geworden. Vergleiche Roheisen und Stahl im Hammertest.'
-       : S.conv && S.conv.blowing ? 'Beobachte, was mit dem Kohlenstoff im Eisen passiert und wie sich die Anzeige verändert.'
-       : 'Blase Sauerstoff auf das Roheisen. Teste vorher das Roheisen im Hammertest.'
+  5: () => S.conv && S.conv.steel ? 'Unter 2 % Kohlenstoff: Aus Roheisen ist Stahl geworden. Mach jetzt den Hammertest mit Stahl und vergleiche.'
+       : S.conv && S.conv.blowing ? 'Beobachte, was mit dem Kohlenstoff im Eisen passiert und wie die Anzeige sinkt.'
+       : 'Schritt 1: Mach den Hammertest mit Roheisen. Schritt 2: Blase Sauerstoff auf das Roheisen. Schritt 3: Mach den Hammertest mit Stahl.'
 };
 
 function markDone(n) { S.visited.add(n); const b = document.querySelector(`.st-btn[data-n="${n}"]`); if (b) b.classList.add('done'); }
@@ -972,7 +977,7 @@ function prepare(n) {
   if (n >= 3 && !S.blast) { S.blast = true; S.heat = 1; }
   if (n === 3) { S.showZones = true; }
   if (n === 2) { S.showTemp = true; }
-  if (n === 4) { if (S.iron < 0.7) S.iron = 0.85; if (S.slag < 0.6) S.slag = 0.8; S.showZones = false; }
+  if (n === 4) { if (!S.tap) { S.iron = IRON_TAP; S.slag = Math.max(S.slag, 0.8); } S.showZones = false; }
   if (n === 5 && !S.conv) S.conv = newConv();
   if (n >= 2 && n <= 4 && S.gas.length < 20 && S.blast) warmup(4);
 }
@@ -1027,7 +1032,7 @@ function render() {
   } else if (S.station === 3) {
     A.appendChild(btn('Lupe neu starten', '', () => { S.lensT = 0; markDone(3); }));
   } else if (S.station === 4) {
-    A.appendChild(btn('Abstich öffnen', 'warm', () => { S.tap = true; markDone(4); render(); }, S.tap || S.iron < 0.2));
+    A.appendChild(btn('Abstich öffnen', 'warm', () => { S.iron = IRON_TAP; S.slag = Math.max(S.slag, 0.8); S.tap = 'slag'; markDone(4); render(); }, !!S.tap));
   } else if (S.station === 5) {
     const c = S.conv;
     A.appendChild(btn(c.done ? 'Neues Roheisen einfüllen' : 'Sauerstoff aufblasen', c.done ? 'nav' : 'warm', () => {
@@ -1035,7 +1040,7 @@ function render() {
       render();
     }, c.blowing));
     A.appendChild(btn('Hammertest: Roheisen', '', () => { S.hammer = { mat: 'roh', t: 0 }; }));
-    A.appendChild(btn('Hammertest: Stahl', '', () => { S.hammer = { mat: 'stahl', t: 0 }; }, !c.done));
+    A.appendChild(btn('Hammertest: Stahl', '', () => { S.hammer = { mat: 'stahl', t: 0 }; }, !c.steel));
   }
   if (next) A.appendChild(next);
   updateReadouts();
